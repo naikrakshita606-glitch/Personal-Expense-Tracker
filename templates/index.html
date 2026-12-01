@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Personal Expense Tracker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="page">
+        <header class="page-header">
+            <p class="eyebrow">PERSONAL FINANCE</p>
+            <h1>Expense Tracker</h1>
+            <p class="subtitle">Keep track of your income and spending.</p>
+        </header>
+
+        {% if message %}
+            <p class="notice success" role="status">{{ message }}</p>
+        {% endif %}
+        {% if error %}
+            <p class="notice error" role="alert">{{ error }}</p>
+        {% endif %}
+
+        <section class="summary" aria-label="Account summary">
+            <article class="summary-card">
+                <h2>Total income</h2>
+                <p>{{ total_income | money }}</p>
+            </article>
+            <article class="summary-card">
+                <h2>Total expenses</h2>
+                <p>{{ total_expenses | money }}</p>
+            </article>
+            <article class="summary-card balance-card">
+                <h2>Available balance</h2>
+                <p>{{ balance | money }}</p>
+            </article>
+        </section>
+
+        <section class="panel">
+            <h2>Add a transaction</h2>
+            <form action="{{ url_for('add_transaction') }}" method="post" class="transaction-form">
+                <label for="type">Type</label>
+                <select id="type" name="type" required>
+                    <option value="expense">Expense</option>
+                    <option value="income">Income</option>
+                </select>
+
+                <label for="amount">Amount</label>
+                <input id="amount" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required>
+
+                <label for="category">Category</label>
+                <input id="category" name="category" type="text" maxlength="100" placeholder="e.g. Food" required>
+
+                <label for="description">Description <span class="optional">(optional)</span></label>
+                <input id="description" name="description" type="text" maxlength="200" placeholder="What was it for?">
+
+                <button type="submit">Add transaction</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <div class="section-heading">
+                <div>
+                    <h2>Transactions</h2>
+                    {% if category %}
+                        <p class="filter-label">Category: {{ category }}</p>
+                    {% endif %}
+                </div>
+                <form action="{{ url_for('index') }}" method="get" class="search-form">
+                    <label class="visually-hidden" for="search-category">Search by category</label>
+                    <input id="search-category" name="category" type="search" value="{{ category }}" placeholder="Search category">
+                    <button type="submit" class="secondary-button">Search</button>
+                    {% if category %}
+                        <a class="clear-link" href="{{ url_for('index') }}">Clear</a>
+                    {% endif %}
+                </form>
+            </div>
+
+            {% if transactions %}
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Date</th>
+                                <th scope="col">Type</th>
+                                <th scope="col">Category</th>
+                                <th scope="col">Description</th>
+                                <th scope="col" class="amount-column">Amount</th>
+                                <th scope="col"><span class="visually-hidden">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for transaction in transactions %}
+                                <tr>
+                                    <td>{{ transaction[5] }}</td>
+                                    <td><span class="type-badge {{ transaction[1] }}">{{ transaction[1] }}</span></td>
+                                    <td>{{ transaction[3] }}</td>
+                                    <td>{{ transaction[4] or "-" }}</td>
+                                    <td class="amount-column">{{ transaction[2] | money }}</td>
+                                    <td class="actions">
+                                        <form action="{{ url_for('delete_transaction', transaction_id=transaction[0]) }}" method="post">
+                                            <button type="submit" class="delete-button" aria-label="Delete transaction {{ transaction[0] }}">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-state">
+                    {% if category %}
+                        No transactions found for this category.
+                    {% else %}
+                        No transactions yet. Add one using the form above.
+                    {% endif %}
+                </p>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>
